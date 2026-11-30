@@ -67,7 +67,7 @@ class Core:
                 # again we've reached a fatal error with connecting to
                 # atomicdb, but that shouldn't incapacitate us. fallback
                 # to sf, but let us know what happened
-                logger.error(f"Error: {err}")
+                logger.exception(f"Error: {err}")
                 self.out_of_eval = True
                 logger.info("Out of AtomicDB!")
         if fen in self.cache:
