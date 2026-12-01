@@ -151,6 +151,7 @@ class Communicator:
         move_count = 0
         isbot = False
         isvaried = True
+        israted = False
         for line in response.iter_lines():
             if not line:
                 continue
@@ -165,7 +166,8 @@ class Communicator:
                 except KeyError:
                     isbot = False
                 if isbot:isvaried = False    
-                self.logger.info("Varied mode:" + str(isvaried))                
+                self.logger.info("Varied mode " + str(isvaried) + ", Rated mode " + str(israted))       
+                israted = event["rated"]         
                 moves = event["state"]["moves"].split()
                 # Since transitioning to python-chess, moves aren't so serious
                 # an issue anymore
@@ -223,7 +225,7 @@ class Communicator:
 
             elif (not isbot) and event["type"] == "chatLine":
                 if event["room"] == "player" and event["username"] != "Belzedarian":
-                    if event["text"].lower().startswith("!mode"):
+                    if event["text"].lower().startswith("!mode") and (not israted):
                         match event["text"].lower()[5:].strip():
                             case "best":
                                 isvaried = False
@@ -246,7 +248,7 @@ class Communicator:
                                     pass
                     elif event["text"].lower().startswith("!help"):
                         try:
-                            self.send_chat(game_id, "Supported commands: !mode [varied/best]", "player")
+                            self.send_chat(game_id, "Supported commands: !mode [varied/best] (casual only)", "player")
                         except:
                             pass
 if __name__ == "__main__":
