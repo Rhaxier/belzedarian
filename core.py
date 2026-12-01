@@ -38,10 +38,10 @@ class Core:
         # Update
         self.opening = "Unknown"
 
-    def get_move(self, fen, wtime=None, btime=None, winc=None, binc=None, movetime=3000, depth=37, bot=None):
+    def get_move(self, fen, wtime=None, btime=None, winc=None, binc=None, movetime=3000, depth=37, bot=None, isvaried=None):
         if not self.out_of_eval:
             try:
-                move, opening = _query.query_from_url(fen, bot)
+                move, opening = _query.query_from_url(fen, bot, isvaried)
                 if move is not None:
                     logger.info(f"AtomicDB move: {move}")
                     # commented out the below bcuz it would be more
@@ -50,7 +50,9 @@ class Core:
                     # every time
                     #if fen in self.cache:
                     #    if self.cache[fen] != move:
-                    self.cache[fen] = move
+                    if not isvaried: # if atomicdb down we only have one move to fallback to
+                                     # let that only be the best move on no-variation play
+                        self.cache[fen] = move
                     # since it's being doubly accessed, no problem for LRU
                     logger.info(f"Updated cache with {move} for {fen}")
                     return move, opening

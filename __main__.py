@@ -150,6 +150,7 @@ class Communicator:
         side = None
         move_count = 0
         isbot = False
+        isvaried = True
         for line in response.iter_lines():
             if not line:
                 continue
@@ -163,6 +164,8 @@ class Communicator:
                     isbot = event[("black" if side == "w" else "white")]["title"] == "BOT"
                 except KeyError:
                     isbot = False
+                if isbot:isvaried = False    
+                self.logger.info("Varied mode:" + str(isvaried))                
                 moves = event["state"]["moves"].split()
                 # Since transitioning to python-chess, moves aren't so serious
                 # an issue anymore
@@ -174,7 +177,7 @@ class Communicator:
                 move_count = len(moves)
 
                 if side == board.side:                  #gameFull doesn't carry time
-                    move = core.get_move(board.get_fen, bot=isbot) #event["wtime"], event["btime"], event["winc"], event["binc"])
+                    move = core.get_move(board.get_fen, bot=isbot, isvaried=isvaried) #event["wtime"], event["btime"], event["winc"], event["binc"])
                     if isinstance(move, tuple): # got an opening too?
                         self.opening = move[1] if move[1] is not None else self.opening
                         move = move[0]
@@ -206,7 +209,7 @@ class Communicator:
 
                 lag = min(13 * max(1000 - event[side+"inc"], 0), event[side+"time"]//3)
 
-                move = core.get_move(board.get_fen, (event["wtime"]-lag) if side=="w" else event["wtime"], (event["btime"]-lag) if side=="b" else event["btime"], event["winc"], event["binc"], bot=isbot)
+                move = core.get_move(board.get_fen, (event["wtime"]-lag) if side=="w" else event["wtime"], (event["btime"]-lag) if side=="b" else event["btime"], event["winc"], event["binc"], bot=isbot, isvaried=isvaried)
                 if isinstance(move, tuple): # got an opening too?
                     self.opening = move[1] if move[1] is not None else self.opening
                     move = move[0]
@@ -217,6 +220,35 @@ class Communicator:
                     self.opening = None
                 else:
                     self.make_move(game_id, move)
+
+            elif (not isbot) and event["type"] == "chatLine":
+                if event["room"] == "player" and event["username"] != "Belzedarian":
+                    if event["text"].lower().startswith("!mode"):
+                        match event["text"].lower()[5:].strip():
+                            case "best":
+                                isvaried = False
+                                self.logger.info("Varied mode:" + str(isvaried))                
+                                try:
+                                    self.send_chat(game_id, "Varied mode disabled", "player")
+                                except:
+                                    pass
+                            case "varied":
+                                isvaried = True
+                                self.logger.info("Varied mode:" + str(isvaried))                
+                                try:
+                                    self.send_chat(game_id, "Varied mode enabled", "player")
+                                except:
+                                    pass
+                            case "":
+                                try:
+                                    self.send_chat(game_id, "Varied mode "+(isvaried and "enabled" or "disabled"), "player")
+                                except:
+                                    pass
+                    elif event["text"].lower().startswith("!help"):
+                        try:
+                            self.send_chat(game_id, "Supported commands: !mode [varied/best]", "player")
+                        except:
+                            pass
 if __name__ == "__main__":
 
     # todo: switch to argv, maybe using argparse or something
@@ -261,7 +293,7 @@ if __name__ == "__main__":
             continue
         communicator.opening = "Unknown"
         communicator.logger.info("Playing...")
-        communicator.send_chat(game_id, "Belzedarian v1.1.1 - join our team in my profile to receive updates on me!", "both")
+        communicator.send_chat(game_id, "Belzedarian v2.0.0 - join our team in my profile to receive updates on me! Type !help for my supported commands list.", "both")
         communicator.send_chat(game_id, "Warning: using AtomicDB/Lichess engine against this bot in-game is cheating, even for casual games, and Lichess can ban you for it", "both")        
         #communicator.send_chat(game_id, "Running using belzedar.duckdns.org(slash)atomicdb", "both")
         core.new_game()
