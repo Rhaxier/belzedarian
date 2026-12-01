@@ -26,7 +26,10 @@ def query_from_url(fen, isbot):
     # try-except to fallback to atomic-sf
     response.raise_for_status()
     move = response.json()["best_move"]
-    opening = response.json()["opening"]
+    try:
+        opening = response.json()["opening"]
+    except KeyError:
+        opening = None
     return move, opening # well we survived
     
 
