@@ -165,9 +165,9 @@ class Communicator:
                     isbot = event[("black" if side == "w" else "white")]["title"] == "BOT"
                 except KeyError:
                     isbot = False
-                if isbot:isvaried = False    
-                self.logger.info("Varied mode " + str(isvaried) + ", Rated mode " + str(israted))       
+                if isbot:isvaried = False   
                 israted = event["rated"]         
+                self.logger.info("Varied mode " + str(isvaried) + ", Rated mode " + str(israted))       
                 moves = event["state"]["moves"].split()
                 # Since transitioning to python-chess, moves aren't so serious
                 # an issue anymore
