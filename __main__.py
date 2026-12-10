@@ -18,10 +18,11 @@ API = "https://lichess.org/api"
 def _extract_belzedar_secrets(file):
     """Internal function"""
     secrets = json.loads((_tmp:=open(file)).read())
-    # recov_phrase = secrets["proton_recovery_phrase"] # unused
     token = secrets["lichess_token"]
+    adbuser = secrets["atomicdb_user"]
+    adbpass = secrets["atomicdb_pass"]
     _tmp.close()
-    return token
+    return token, adbuser, adbpass
 
 class Communicator:
     def __init__(self, token):
@@ -179,7 +180,7 @@ class Communicator:
                 move_count = len(moves)
 
                 if side == board.side:                  #gameFull doesn't carry time
-                    move = core.get_move(board.get_fen, bot=isbot, isvaried=isvaried) #event["wtime"], event["btime"], event["winc"], event["binc"])
+                    move = core.get_move(board.get_fen, bot=isbot, isvaried=isvaried, moves=event["state"]["moves"]) #event["wtime"], event["btime"], event["winc"], event["binc"])
                     if isinstance(move, tuple): # got an opening too?
                         self.opening = move[1] if move[1] is not None else self.opening
                         move = move[0]
@@ -211,7 +212,7 @@ class Communicator:
 
                 lag = min(13 * max(1000 - event[side+"inc"], 0), event[side+"time"]//3)
 
-                move = core.get_move(board.get_fen, (event["wtime"]-lag) if side=="w" else event["wtime"], (event["btime"]-lag) if side=="b" else event["btime"], event["winc"], event["binc"], bot=isbot, isvaried=isvaried)
+                move = core.get_move(board.get_fen, (event["wtime"]-lag) if side=="w" else event["wtime"], (event["btime"]-lag) if side=="b" else event["btime"], event["winc"], event["binc"], bot=isbot, isvaried=isvaried, moves=event["moves"])
                 if isinstance(move, tuple): # got an opening too?
                     self.opening = move[1] if move[1] is not None else self.opening
                     move = move[0]
@@ -272,7 +273,7 @@ if __name__ == "__main__":
         level=logging.INFO
     )
     logging.disable(logging.NOTSET) # bnr.la only
-    TOKEN = _extract_belzedar_secrets("secrets.json")
+    TOKEN, ADBUSER, ADBPASS = _extract_belzedar_secrets("secrets.json")
     
     communicator = Communicator(TOKEN)
     core = _core.Core()
@@ -318,3 +319,10 @@ if __name__ == "__main__":
         else:
             communicator.logger.info("Game over. GG!")
 
+        if isinstance(core.outat, str) and isinstance(core.outmoves, str):
+            try:
+                requests.post("https://belzedar.duckdns.org/atomicdb/api/request",
+                          data={"fen":core.outat, "only_if_missing":1, "username": ADBUSER, "password": ADBPASS, "moves":core.outmoves}, timeout=3)
+                communicator.logger.info(f"Posted out-of-theory for {core.outat} and {core.outmoves}")
+            except Exception as err:
+                communicator.logger.exception(f"unable to post out-of-theory for {core.outat} and {core.outmoves} with error {err}")

@@ -35,10 +35,13 @@ class Core:
         # until the next game.
         self.out_of_eval = False
 
+        self.outat = None
+        self.outmoves = None
+
         # Update
         self.opening = "Unknown"
 
-    def get_move(self, fen, wtime=None, btime=None, winc=None, binc=None, movetime=3000, depth=37, bot=None, isvaried=None):
+    def get_move(self, fen, wtime=None, btime=None, winc=None, binc=None, movetime=3000, depth=37, bot=None, isvaried=None, moves=None):
         if not self.out_of_eval:
             try:
                 move, opening = _query.query_from_url(fen, bot, isvaried)
@@ -54,9 +57,11 @@ class Core:
                                      # let that only be the best move on no-variation play
                         self.cache[fen] = move
                     # since it's being doubly accessed, no problem for LRU
-                    logger.info(f"Updated cache with {move} for {fen}")
+                        logger.info(f"Updated cache with {move} for {fen}")
                     return move, opening
                 self.out_of_eval = True # we've reached unexplored territory
+                self.outat = fen
+                self.outmoves = moves
             except (requests.exceptions.HTTPError) as err:
                 if err.response.status_code != 404:
                     # probably not that serious,
@@ -64,6 +69,8 @@ class Core:
                     logger.error(f"Error: {err}")
                 else:
                     self.out_of_eval = True
+                    self.outat = fen
+                    self.outmoves = moves
                 logger.info("Out of AtomicDB!")
             except Exception as err:
                 # again we've reached a fatal error with connecting to
@@ -71,6 +78,8 @@ class Core:
                 # to sf, but let us know what happened
                 logger.exception(f"Error: {err}")
                 self.out_of_eval = True
+                self.outat = fen
+                self.outmoves = moves
                 logger.info("Out of AtomicDB!")
         if fen in self.cache:
             logger.info(f"Cache move: {self.cache[fen]}")
@@ -109,6 +118,8 @@ class Core:
         self.engine.is_ready() # ucinewgame is kinda expensive, better make sure its actually
                                # on standby
         self.out_of_eval = False
+        self.outat = None
+        self.outmoves = None
         logger.info("Atomic SF reset")
         self.opening = "Unknown"
 
