@@ -296,7 +296,7 @@ if __name__ == "__main__":
             continue
         communicator.opening = "Unknown"
         communicator.logger.info("Playing...")
-        communicator.send_chat(game_id, "Belzedarian v2.0.0 - join our team in my profile to receive updates on me! Type !help for my supported commands list.", "both")
+        communicator.send_chat(game_id, "Belzedarian v2.1.0 - join our team in my profile to receive updates on me! Type !help for my supported commands list.", "both")
         communicator.send_chat(game_id, "Warning: using AtomicDB/Lichess engine against this bot in-game is cheating, even for casual games, and Lichess can ban you for it", "both")        
         #communicator.send_chat(game_id, "Running using belzedar.duckdns.org(slash)atomicdb", "both")
         core.new_game()
