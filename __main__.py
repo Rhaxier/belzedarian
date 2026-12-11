@@ -321,8 +321,8 @@ if __name__ == "__main__":
 
         if isinstance(core.outat, str) and isinstance(core.outmoves, str):
             try:
-                requests.post("https://belzedar.duckdns.org/atomicdb/api/request",
+                r = requests.post("https://belzedar.duckdns.org/atomicdb/api/request",
                           data={"fen":core.outat, "only_if_missing":1, "username": ADBUSER, "password": ADBPASS, "moves":core.outmoves}, timeout=3)
-                communicator.logger.info(f"Posted out-of-theory for {core.outat} and {core.outmoves}")
+                communicator.logger.info(f"Posted out-of-theory for {core.outat} and {core.outmoves} with status {r.json().get("status")}")
             except Exception as err:
-                communicator.logger.exception(f"unable to post out-of-theory for {core.outat} and {core.outmoves} with error {err}")
+                communicator.logger.exception(f"unable to post out-of-theory for {core.outat} and {core.outmoves} with status {r.json().get("status")} and error {err}")
